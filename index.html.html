@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meta-Prompt Optimizer | SE421</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              DEFAULT: '#1B365D',
+              dark: '#122542',
+              light: '#274C82',
+            },
+            steel: {
+              DEFAULT: '#3B6EA5',
+              light: '#5A8CC2',
+              pale: '#EAF2FA',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F7FB;
+      color: #0F172A;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Markdown-like response formatting */
+    .ai-output pre {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      margin: 0.5rem 0;
+    }
+    .ai-output code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #E2E8F0;
+      color: #1E293B;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.25rem;
+      font-size: 0.85em;
+    }
+    .ai-output pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header & Branding -->
+  <header class="bg-navy text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG Brand Logo -->
+        <div class="w-10 h-10 rounded-xl bg-steel/40 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight leading-tight">Meta-Prompt Optimizer</h1>
+          <p class="text-xs sm:text-sm text-blue-200 font-medium">Structured 4-Stage Prompt Evaluation &amp; Refinement Framework (SE421)</p>
+        </div>
+      </div>
+
+      <!-- Credit Badge -->
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm font-medium text-white backdrop-blur-sm">
+          <svg class="w-4 h-4 text-blue-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+          Mohammad Qarib – 250205902
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden rounded-xl bg-red-50 border border-red-200 p-4 flex items-start gap-3 text-red-800 shadow-sm">
+      <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      </svg>
+      <div class="flex-1 text-sm">
+        <p class="font-semibold">Optimization Error</p>
+        <p id="errorMessage" class="mt-0.5 text-red-700"></p>
+      </div>
+      <button onclick="hideError()" class="text-red-500 hover:text-red-700 p-1 rounded-lg">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Top Grid: Input Panel + History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Input Panel (8 cols on lg) -->
+      <section class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-navy">1. Raw Prompt Input</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Enter a weak or vague prompt, or load a benchmark preset from the SE421 test suite.</p>
+          </div>
+          <!-- Audience Selector -->
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="audienceSelect" class="text-xs font-semibold text-slate-600 whitespace-nowrap">Target Audience:</label>
+            <select id="audienceSelect" class="text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-steel focus:border-steel">
+              <option value="General">General</option>
+              <option value="University Student" selected>University Student</option>
+              <option value="Software Engineer">Software Engineer</option>
+              <option value="Business Executive">Business Executive</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Benchmark Preset Chips (T1–T6) -->
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Benchmark Test Suite Presets (T1–T6)</p>
+          <div class="flex flex-wrap gap-2" id="presetChips">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Raw Prompt Textarea -->
+        <div>
+          <textarea
+            id="rawPromptInput"
+            rows="4"
+            placeholder="e.g., Explain prompt injection."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/60 p-4 text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-steel focus:bg-white transition resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-md">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="Optional: Gemini API Key (uses Local Demo if empty)"
+              class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-steel focus:bg-white"
+            />
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <button
+              id="clearBtn"
+              onclick="clearInput()"
+              class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-sm font-medium transition"
+            >
+              Clear
+            </button>
+            <button
+              id="optimizeBtn"
+              onclick="optimizePrompt()"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-navy hover:bg-navy-light active:bg-navy-dark text-white text-sm font-semibold shadow-sm transition disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <svg id="optimizeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              </svg>
+              <span id="optimizeBtnText">Optimize Prompt</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Session History Panel (4 cols on lg) -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col max-h-[420px]">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-navy uppercase tracking-wider flex items-center gap-2">
+            <svg class="w-4 h-4 text-steel" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Session History
+          </h2>
+          <span id="historyCount" class="text-xs font-semibold bg-steel-pale text-navy px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="historyList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+          <div class="text-center py-10 text-slate-400 text-xs">
+            Optimized prompts in this session will appear here so you can switch back anytime.
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 4-Stage Horizontal Stepper -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="stepperBar">
+        <!-- Stage 1 -->
+        <div id="step-1" class="step-card flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 transition-all">
+          <div class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">1</div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-700 truncate">Diagnosis</p>
+            <p class="text-[11px] text-slate-500 truncate">Flag weaknesses</p>
+          </div>
+        </div>
+        <!-- Stage 2 -->
+        <div id="step-2" class="step-card flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 transition-all">
+          <div class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">2</div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-700 truncate">Baseline Score</p>
+            <p class="text-[11px] text-slate-500 truncate">25-point rubric</p>
+          </div>
+        </div>
+        <!-- Stage 3 -->
+        <div id="step-3" class="step-card flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 transition-all">
+          <div class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">3</div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-700 truncate">Refinement</p>
+            <p class="text-[11px] text-slate-500 truncate">Modular rewrite</p>
+          </div>
+        </div>
+        <!-- Stage 4 -->
+        <div id="step-4" class="step-card flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 transition-all">
+          <div class="step-num w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0">4</div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-slate-700 truncate">Self-Critique</p>
+            <p class="text-[11px] text-slate-500 truncate">Verify &amp; re-score</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Skeleton -->
+    <div id="loadingSkeleton" class="hidden space-y-6 animate-pulse">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="h-24 bg-slate-200 rounded-2xl"></div>
+        <div class="h-24 bg-slate-200 rounded-2xl"></div>
+        <div class="h-24 bg-slate-200 rounded-2xl"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="h-72 bg-slate-200 rounded-2xl"></div>
+        <div class="h-72 bg-slate-200 rounded-2xl"></div>
+      </div>
+    </div>
+
+    <!-- Results Dashboard -->
+    <div id="resultsDashboard" class="hidden space-y-6">
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Raw Baseline Score</p>
+            <p class="mt-1 text-3xl font-extrabold text-slate-800"><span id="kpiRawScore">0</span><span class="text-base font-medium text-slate-400"> / 25</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-steel/30 shadow-sm p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-steel uppercase tracking-wider">Optimized Score</p>
+            <p class="mt-1 text-3xl font-extrabold text-navy"><span id="kpiOptScore">0</span><span class="text-base font-medium text-slate-400"> / 25</span></p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-steel-pale flex items-center justify-center text-steel">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-br from-navy to-steel rounded-2xl shadow-sm p-5 text-white flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold text-blue-200 uppercase tracking-wider">Improvement Gain</p>
+            <p class="mt-1 text-3xl font-extrabold">+<span id="kpiGain">0.0</span>%</p>
+          </div>
+          <div class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center text-white">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle Grid: Rubric Breakdown + Diagnosis & Techniques -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Visual Rubric Breakdown (7 cols) -->
+        <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold text-navy">Rubric Breakdown (Raw vs. Optimized)</h3>
+            <div class="flex items-center gap-3 text-xs font-medium">
+              <span class="flex items-center gap-1.5 text-slate-500">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span> Raw
+              </span>
+              <span class="flex items-center gap-1.5 text-navy">
+                <span class="w-2.5 h-2.5 rounded-full bg-steel"></span> Optimized
+              </span>
+            </div>
+          </div>
+          <div id="rubricBars" class="space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- Diagnosis & Applied Techniques (5 cols) -->
+        <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+          <div>
+            <h3 class="text-base font-bold text-navy mb-2.5 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Stage 1: Identified Weaknesses
+            </h3>
+            <ul id="diagnosisList" class="space-y-2 text-sm text-slate-700">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+
+          <hr class="border-slate-100" />
+
+          <div>
+            <h3 class="text-base font-bold text-navy mb-2.5 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Applied Prompt Engineering Techniques
+            </h3>
+            <div id="techniqueBadges" class="flex flex-wrap gap-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="bg-steel-pale/70 border border-steel/20 rounded-xl p-3.5">
+            <p class="text-xs font-bold text-navy uppercase tracking-wider mb-1">Stage 4: Self-Critique Note</p>
+            <p id="critiqueNote" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Optimized Prompt Card -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-50 border-b border-slate-200 px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-navy">Stage 3: Structured Optimized Prompt</h3>
+            <p class="text-xs text-slate-500">Modular engineering template ready to copy and run on any LLM.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="copyBtn"
+              onclick="copyFullPrompt()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs sm:text-sm font-semibold transition shadow-sm"
+            >
+              <svg class="w-4 h-4 text-steel" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+              </svg>
+              <span id="copyBtnText">Copy Full Prompt</span>
+            </button>
+
+            <button
+              id="compareBtn"
+              onclick="runLiveComparison()"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-steel hover:bg-navy text-white text-xs sm:text-sm font-semibold transition shadow-sm disabled:opacity-60"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+              </svg>
+              <span id="compareBtnText">Run Raw vs. Optimized Live</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="optimizedSections" class="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- Live Side-by-Side Output Comparison -->
+      <section id="comparisonSection" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-bold text-navy">Live Output Comparison</h3>
+            <p class="text-xs sm:text-sm text-slate-500">Actual Gemini responses comparing the raw baseline prompt against the optimized prompt side-by-side.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Raw Answer -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="bg-slate-100 border-b border-slate-200 px-5 py-3 flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600 uppercase tracking-wider">Raw Prompt Output (Baseline)</span>
+              <span id="rawStatusBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Idle</span>
+            </div>
+            <div id="rawOutputContent" class="p-5 text-sm text-slate-700 leading-relaxed ai-output overflow-y-auto max-h-[500px] whitespace-pre-wrap"></div>
+          </div>
+
+          <!-- Optimized Answer -->
+          <div class="bg-white rounded-2xl border-2 border-steel/40 shadow-sm overflow-hidden flex flex-col">
+            <div class="bg-steel-pale border-b border-steel/20 px-5 py-3 flex items-center justify-between">
+              <span class="text-xs font-bold text-navy uppercase tracking-wider">Optimized Prompt Output (SE421)</span>
+              <span id="optStatusBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-steel text-white">Idle</span>
+            </div>
+            <div id="optOutputContent" class="p-5 text-sm text-slate-800 leading-relaxed ai-output overflow-y-auto max-h-[500px] whitespace-pre-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p><strong>Meta-Prompt Optimizer</strong> · Prompt Engineering (SE421) Final Project</p>
+      <p>Developed by Mohammad Qarib – 250205902</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // Configuration & Benchmark Presets
+    // =========================================================================
+    const apiKey = ""; // Optional default key. Users can enter one in the UI input.
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    const BENCHMARK_PRESETS = [
+      { id: "T1", domain: "Education", prompt: "Explain prompt injection." },
+      { id: "T2", domain: "Problem Solving", prompt: "Solve this break-even problem." },
+      { id: "T3", domain: "Summarization", prompt: "Summarize this article." },
+      { id: "T4", domain: "Coding / Tech", prompt: "Write a Python script for a calculator." },
+      { id: "T5", domain: "Business / Email", prompt: "Write an email to my professor." },
+      { id: "T6", domain: "Data Structuring", prompt: "Give me exam study topics." },
+    ];
+
+    const RUBRIC_DIMENSIONS = [
+      { key: "clarity", label: "Clarity & Specificity" },
+      { key: "context", label: "Context & Audience" },
+      { key: "constraints", label: "Constraints & Scope" },
+      { key: "outputFormat", label: "Output Format" },
+      { key: "reasoning", label: "Reasoning Guidance" },
+    ];
+
+    // Badge color palette for applied techniques
+    const BADGE_COLORS = [
+      "bg-blue-50 text-blue-700 border-blue-200",
+      "bg-indigo-50 text-indigo-700 border-indigo-200",
+      "bg-emerald-50 text-emerald-700 border-emerald-200",
+      "bg-amber-50 text-amber-800 border-amber-200",
+      "bg-purple-50 text-purple-700 border-purple-200",
+      "bg-cyan-50 text-cyan-800 border-cyan-200",
+    ];
+
+    // State
+    let currentResult = null;
+    let currentRawPrompt = "";
+    let sessionHistory = [];
+
+    // =========================================================================
+    // Initialization
+    // =========================================================================
+    function initApp() {
+      renderPresets();
+      // Pre-load T1 so the user can test immediately with one click
+      const input = document.getElementById("rawPromptInput");
+      if (input && !input.value.trim()) {
+        input.value = BENCHMARK_PRESETS[0].prompt;
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+
+    function renderPresets() {
+      const container = document.getElementById("presetChips");
+      container.innerHTML = BENCHMARK_PRESETS.map(item => `
+        <button
+          onclick="loadPreset('${item.id}')"
+          class="group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-steel-pale hover:border-steel/40 text-xs font-medium text-slate-700 hover:text-navy transition"
+          title="${item.prompt}"
+        >
+          <span class="font-bold text-steel group-hover:text-navy">${item.id}</span>
+          <span class="text-slate-400">·</span>
+          <span>${item.domain}</span>
+        </button>
+      `).join("");
+    }
+
+    function loadPreset(id) {
+      const preset = BENCHMARK_PRESETS.find(p => p.id === id);
+      if (preset) {
+        document.getElementById("rawPromptInput").value = preset.prompt;
+        document.getElementById("rawPromptInput").focus();
+      }
+    }
+
+    function clearInput() {
+      document.getElementById("rawPromptInput").value = "";
+      document.getElementById("rawPromptInput").focus();
+    }
+
+    function showError(msg) {
+      document.getElementById("errorMessage").textContent = msg;
+      document.getElementById("errorBanner").classList.remove("hidden");
+    }
+
+    function hideError() {
+      document.getElementById("errorBanner").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // Stepper State Control
+    // =========================================================================
+    function setStepperState(activeUpTo) {
+      for (let i = 1; i <= 4; i++) {
+        const card = document.getElementById(`step-${i}`);
+        const num = card.querySelector(".step-num");
+        if (i <= activeUpTo) {
+          card.className = "step-card flex items-center gap-3 p-3 rounded-xl border border-steel/40 bg-steel-pale/60 transition-all";
+          num.className = "step-num w-8 h-8 rounded-full bg-navy text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-sm";
+        } else {
+          card.className = "step-card flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 transition-all";
+          num.className = "step-num w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold shrink-0";
+        }
+      }
+    }
+
+    // =========================================================================
+    // Gemini API Helper with Exponential Backoff
+    // =========================================================================
+    function getActiveApiKey() {
+      const inputEl = document.getElementById("apiKeyInput");
+      return (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : apiKey;
+    }
+
+    async function callGeminiAPI(payload, maxRetries = 2) {
+      const key = getActiveApiKey();
+      if (!key) {
+        throw new Error("NO_API_KEY");
+      }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!response.ok) {
+            if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+            const errText = await response.text();
+            throw new Error(`API error (${response.status}): ${errText.slice(0, 160)}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // =========================================================================
+    // Local Offline Fallback Engine (runs automatically when no key or 403)
+    // =========================================================================
+    function generateLocalOptimization(rawPrompt, audience) {
+      const lower = rawPrompt.toLowerCase();
+      const words = rawPrompt.trim().split(/\s+/).length;
+
+      // Preset-matched high-fidelity SE421 optimizations
+      const presetMap = {
+        "prompt injection": {
+          diagnosis: [
+            "No target role or expertise level is assigned to the model.",
+            "Missing audience context (e.g., beginner vs. computer engineering student).",
+            "No constraints on response length, tone, or scope.",
+            "No output format specified (bullets, sections, examples, or mitigations).",
+            "Does not request concrete attack vs. defense examples."
+          ],
+          raw: { clarity: 2, context: 1, constraints: 1, outputFormat: 1, reasoning: 3, total: 8 },
+          opt: { clarity: 5, context: 5, constraints: 4, outputFormat: 5, reasoning: 4, total: 23 },
+          role: "You are an experienced Cybersecurity Instructor specializing in LLM security.",
+          context: `Teaching ${audience} about vulnerabilities in modern AI applications.`,
+          task: "Explain what prompt injection is, distinguish between direct and indirect prompt injection, and show how to defend against it.",
+          constraints: "Keep the explanation under 300 words, avoid unnecessary jargon, and use clear, accurate terminology.",
+          reasoningSteps: "1. Define the core concept simply. 2. Contrast direct vs. indirect attacks. 3. Give one realistic example. 4. List practical mitigation strategies.",
+          outputFormat: "Structured Markdown with headings: Definition, Types, Example, and Mitigation Checklist (bullet points).",
+          techniques: ["Role Prompting", "Audience Scoping", "Explicit Constraints", "Structured Output"],
+          critiqueNote: "Ambiguity removed: the model now knows the reader level, length limit, exact sections, and to include mitigations."
+        },
+        "break-even": {
+          diagnosis: [
+            "No problem data or variables are requested before solving.",
+            "Missing step-by-step reasoning instruction (risk of skipped math).",
+            "No formula verification or unit check specified.",
+            "Output format for final answer and sensitivity note is undefined."
+          ],
+          raw: { clarity: 2, context: 1, constraints: 1, outputFormat: 1, reasoning: 2, total: 7 },
+          opt: { clarity: 5, context: 5, constraints: 4, outputFormat: 5, reasoning: 5, total: 24 },
+          role: "You are an Industrial Engineering Professor specializing in engineering economics.",
+          context: `Guiding a ${audience} through a break-even analysis problem.`,
+          task: "Solve the break-even point in units and revenue, and verify the result by checking total revenue equals total cost.",
+          constraints: "Show every intermediate calculation clearly. Do not skip algebraic steps. Round final units up to the nearest whole unit.",
+          reasoningSteps: "Use Chain-of-Thought: (1) List Fixed Cost (FC), Variable Cost per unit (VC), and Price (P); (2) Write BEP = FC / (P - VC); (3) Substitute values; (4) Verify profit = 0 at BEP.",
+          outputFormat: "Numbered step-by-step derivation followed by a concise Summary Table (Metric | Formula | Value).",
+          techniques: ["Chain-of-Thought (CoT)", "Role Prompting", "Step-by-Step Verification", "Structured Output"],
+          critiqueNote: "Explicit CoT and verification steps prevent arithmetic shortcuts and ensure reproducible results."
+        },
+        "summarize": {
+          diagnosis: [
+            "No delimiters separate instructions from the source text.",
+            "Missing length constraint (e.g., word or bullet limit).",
+            "Target audience and technical depth are unspecified.",
+            "No output format defined for key takeaways."
+          ],
+          raw: { clarity: 2, context: 1, constraints: 1, outputFormat: 2, reasoning: 2, total: 8 },
+          opt: { clarity: 5, context: 4, constraints: 5, outputFormat: 4, reasoning: 4, total: 22 },
+          role: "You are a concise Technical Editor and Research Analyst.",
+          context: `Preparing an executive-ready summary for a ${audience}.`,
+          task: "Summarize the article enclosed between the triple-backtick delimiters.",
+          constraints: "Maximum 150 words. Include only facts stated in the text; do not invent outside details or opinions.",
+          reasoningSteps: "1. Identify the central thesis. 2. Extract 3–5 supporting points. 3. Condense each point into one sharp sentence.",
+          outputFormat: "One-sentence Thesis + 4 Key Takeaways (bullet points) + 1 Practical Implication.",
+          techniques: ["Delimiters", "Length Constraint", "Key-Takeaway Format", "Hallucination Guardrail"],
+          critiqueNote: "Adding delimiters and length bounds keeps the summary focused, faithful to the source, and easy to scan."
+        },
+        "python": {
+          diagnosis: [
+            "Missing functional requirements (operations, loop, exit option).",
+            "No error handling instructions (e.g., division by zero, invalid input).",
+            "Code quality requirements (comments, functions, readability) are omitted.",
+            "Target Python version or execution environment is unspecified."
+          ],
+          raw: { clarity: 3, context: 2, constraints: 1, outputFormat: 2, reasoning: 2, total: 10 },
+          opt: { clarity: 5, context: 4, constraints: 5, outputFormat: 4, reasoning: 5, total: 23 },
+          role: "You are a Senior Python Developer writing clean, educational code.",
+          context: `Building a CLI calculator for a ${audience} using standard Python 3.`,
+          task: "Write a self-contained Python script supporting addition, subtraction, multiplication, and division.",
+          constraints: "Use only the Python standard library. Handle ValueError and ZeroDivisionError gracefully. Add clear inline comments.",
+          reasoningSteps: "1. Define helper functions for each operation. 2. Build an input loop with validation. 3. Catch invalid numbers and divide-by-zero errors.",
+          outputFormat: "Single runnable Python code block followed by a brief 3-bullet explanation of how error handling works.",
+          techniques: ["Explicit Requirements", "Error Handling Spec", "Role Prompting", "Structured Output"],
+          critiqueNote: "Clear error-handling and standard-library constraints guarantee runnable, defensive code."
+        },
+        "email": {
+          diagnosis: [
+            "Tone (formal/polite academic) is not specified.",
+            "Missing context (course name, reason for emailing, student ID).",
+            "No clear call to action or desired response.",
+            "No length limit to keep the email concise."
+          ],
+          raw: { clarity: 2, context: 1, constraints: 2, outputFormat: 1, reasoning: 2, total: 8 },
+          opt: { clarity: 4, context: 5, constraints: 4, outputFormat: 5, reasoning: 4, total: 22 },
+          role: "You are an Academic Communication Coach.",
+          context: `Drafting an email on behalf of a ${audience} to their course instructor.`,
+          task: "Write a polite, concise academic email making a clear request (using placeholders for specific details).",
+          constraints: "Keep it under 120 words. Maintain a respectful, professional tone without sounding overly apologetic.",
+          reasoningSteps: "1. State purpose clearly in the opening sentence. 2. Provide brief context. 3. Close with a polite call to action and signature block.",
+          outputFormat: "Subject Line + Salutation + 2 short paragraphs + Sign-off (with [Name] / [Student ID] placeholders).",
+          techniques: ["Tone Control", "Context Injection", "Conciseness Constraint", "Template Placeholders"],
+          critiqueNote: "The email is immediately usable, properly formatted, and respects the professor's time."
+        },
+        "study": {
+          diagnosis: [
+            "No course, level, or exam scope provided.",
+            "Missing prioritization (high-yield vs. low-yield topics).",
+            "No structured output format (e.g., table or study plan).",
+            "Does not specify study duration or actionable next steps."
+          ],
+          raw: { clarity: 2, context: 1, constraints: 1, outputFormat: 1, reasoning: 1, total: 6 },
+          opt: { clarity: 5, context: 4, constraints: 4, outputFormat: 5, reasoning: 4, total: 22 },
+          role: "You are an Academic Tutor specializing in exam preparation.",
+          context: `Creating a focused revision guide for a ${audience}.`,
+          task: "Generate a prioritized list of key exam study topics with short study actions.",
+          constraints: "Group topics by priority (High, Medium, Low). Keep descriptions concise (1 sentence per topic).",
+          reasoningSteps: "1. Identify foundational concepts first. 2. Rank by likely exam weight. 3. Pair each topic with a quick active-recall exercise.",
+          outputFormat: "Markdown table with columns: Priority | Topic | Core Concept | Recommended Practice.",
+          techniques: ["Structured Output (Table)", "Prioritization", "Audience Scoping", "Role Prompting"],
+          critiqueNote: "Converting a vague request into a prioritized table makes it directly actionable for exam revision."
+        }
+      };
+
+      let match = null;
+      for (const key of Object.keys(presetMap)) {
+        if (lower.includes(key)) {
+          match = presetMap[key];
+          break;
+        }
+      }
+
+      if (!match) {
+        const baseClarity = Math.min(4, Math.max(1, Math.floor(words / 4)));
+        const rawTotal = baseClarity + 1 + 1 + 1 + 2;
+        match = {
+          diagnosis: [
+            "No explicit persona or role is defined for the model.",
+            "Target audience and background context are missing.",
+            "No constraints on length, tone, or exclusions are provided.",
+            "Desired output format (table, bullets, JSON, steps) is unspecified."
+          ],
+          raw: { clarity: baseClarity, context: 1, constraints: 1, outputFormat: 1, reasoning: 2, total: rawTotal },
+          opt: { clarity: 5, context: 4, constraints: 4, outputFormat: 5, reasoning: 4, total: 22 },
+          role: "You are a knowledgeable subject-matter expert and clear technical communicator.",
+          context: `Responding to a ${audience} who needs an accurate, immediately usable answer.`,
+          task: `Fulfill the following request thoroughly: "${rawPrompt}"`,
+          constraints: "Be concise, factually grounded, and avoid filler. Explicitly state any assumptions.",
+          reasoningSteps: "1. Break down the core goal. 2. Present the explanation or solution logically. 3. Briefly verify completeness before concluding.",
+          outputFormat: "Structured Markdown with clear headings, bullet points, and a short summary takeaway.",
+          techniques: ["Role Prompting", "Audience Scoping", "Explicit Constraints", "Structured Output", "Self-Verification"],
+          critiqueNote: "Transformed an open-ended request into a structured, unambiguous prompt ready for reproducible LLM output."
+        };
+      }
+
+      const full_text = `Role: ${match.role}\n\nContext: ${match.context}\n\nTask: ${match.task}\n\nConstraints: ${match.constraints}\n\nReasoning Steps: ${match.reasoningSteps}\n\nOutput Format: ${match.outputFormat}`;
+
+      return {
+        stage1_diagnosis: match.diagnosis,
+        stage2_raw_scores: match.raw,
+        stage3_optimized_prompt: {
+          role: match.role,
+          context: match.context,
+          task: match.task,
+          constraints: match.constraints,
+          reasoningSteps: match.reasoningSteps,
+          outputFormat: match.outputFormat,
+          full_text
+        },
+        stage4_self_critique: {
+          techniquesApplied: match.techniques,
+          critiqueNote: match.critiqueNote + " (Local Mode)",
+          optimized_scores: match.opt
+        }
+      };
+    }
+
+    // =========================================================================
+    // Stage 1–4 Optimization Call
+    // =========================================================================
+    async function optimizePrompt() {
+      const rawPrompt = document.getElementById("rawPromptInput").value.trim();
+      const audience = document.getElementById("audienceSelect").value;
+
+      if (!rawPrompt) {
+        showError("Please enter a raw prompt or click one of the T1–T6 benchmark presets first.");
+        return;
+      }
+
+      hideError();
+      currentRawPrompt = rawPrompt;
+
+      // UI Loading state
+      const btn = document.getElementById("optimizeBtn");
+      const btnText = document.getElementById("optimizeBtnText");
+      const icon = document.getElementById("optimizeIcon");
+      btn.disabled = true;
+      btnText.textContent = "Optimizing...";
+      icon.classList.add("animate-spin");
+
+      document.getElementById("resultsDashboard").classList.add("hidden");
+      document.getElementById("comparisonSection").classList.add("hidden");
+      document.getElementById("loadingSkeleton").classList.remove("hidden");
+
+      // Animate stepper
+      setStepperState(1);
+      const t2 = setTimeout(() => setStepperState(2), 600);
+      const t3 = setTimeout(() => setStepperState(3), 1200);
+
+      const systemInstruction = `You are a senior Prompt Engineer implementing the SE421 "Meta-Prompt Optimizer" 4-stage pipeline.
+Evaluate the user's raw prompt for the target audience: "${audience}".
+Follow all 4 stages rigorously:
+- Stage 1 (Diagnosis): Identify 3–5 specific weaknesses in the raw prompt (e.g., missing role, vague scope, no format, missing reasoning guidance).
+- Stage 2 (Baseline Score): Score the raw prompt on 5 rubric dimensions (integer 1–5 each): clarity, context, constraints, outputFormat, reasoning, and total (sum out of 25).
+- Stage 3 (Refinement): Rewrite the prompt into structured sections: role, context, task, constraints, reasoningSteps, outputFormat, AND full_text (a clean, copy-ready combined prompt).
+- Stage 4 (Self-Critique): List the exact prompt engineering techniques applied (e.g., "Role Prompting", "Chain-of-Thought", "Structured Output", "Explicit Constraints", "Audience Scoping", "Delimiters"), write a concise critiqueNote verifying no ambiguity remains, and score the optimized prompt on the same 5 dimensions (1–5 each) plus total (/25).`;
+
+      const payload = {
+        contents: [{ parts: [{ text: `Raw Prompt to optimize:\n"${rawPrompt}"\nTarget Audience: ${audience}` }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              stage1_diagnosis: {
+                type: "ARRAY",
+                items: { type: "STRING" }
+              },
+              stage2_raw_scores: {
+                type: "OBJECT",
+                properties: {
+                  clarity: { type: "INTEGER" },
+                  context: { type: "INTEGER" },
+                  constraints: { type: "INTEGER" },
+                  outputFormat: { type: "INTEGER" },
+                  reasoning: { type: "INTEGER" },
+                  total: { type: "INTEGER" }
+                },
+                required: ["clarity", "context", "constraints", "outputFormat", "reasoning", "total"]
+              },
+              stage3_optimized_prompt: {
+                type: "OBJECT",
+                properties: {
+                  role: { type: "STRING" },
+                  context: { type: "STRING" },
+                  task: { type: "STRING" },
+                  constraints: { type: "STRING" },
+                  reasoningSteps: { type: "STRING" },
+                  outputFormat: { type: "STRING" },
+                  full_text: { type: "STRING" }
+                },
+                required: ["role", "context", "task", "constraints", "reasoningSteps", "outputFormat", "full_text"]
+              },
+              stage4_self_critique: {
+                type: "OBJECT",
+                properties: {
+                  techniquesApplied: {
+                    type: "ARRAY",
+                    items: { type: "STRING" }
+                  },
+                  critiqueNote: { type: "STRING" },
+                  optimized_scores: {
+                    type: "OBJECT",
+                    properties: {
+                      clarity: { type: "INTEGER" },
+                      context: { type: "INTEGER" },
+                      constraints: { type: "INTEGER" },
+                      outputFormat: { type: "INTEGER" },
+                      reasoning: { type: "INTEGER" },
+                      total: { type: "INTEGER" }
+                    },
+                    required: ["clarity", "context", "constraints", "outputFormat", "reasoning", "total"]
+                  }
+                },
+                required: ["techniquesApplied", "critiqueNote", "optimized_scores"]
+              }
+            },
+            required: ["stage1_diagnosis", "stage2_raw_scores", "stage3_optimized_prompt", "stage4_self_critique"]
+          }
+        }
+      };
+
+      try {
+        let data;
+        const activeKey = getActiveApiKey();
+        if (!activeKey) {
+          // Instant local demo mode when no API key is provided
+          await new Promise(r => setTimeout(r, 900));
+          data = generateLocalOptimization(rawPrompt, audience);
+        } else {
+          try {
+            const result = await callGeminiAPI(payload);
+            const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) throw new Error("Empty response received from the Gemini API.");
+            data = JSON.parse(text);
+          } catch (apiErr) {
+            console.warn("Falling back to Local Demo Mode:", apiErr.message);
+            data = generateLocalOptimization(rawPrompt, audience);
+          }
+        }
+
+        // Ensure totals are mathematically accurate
+        data.stage2_raw_scores.total =
+          data.stage2_raw_scores.clarity +
+          data.stage2_raw_scores.context +
+          data.stage2_raw_scores.constraints +
+          data.stage2_raw_scores.outputFormat +
+          data.stage2_raw_scores.reasoning;
+        data.stage4_self_critique.optimized_scores.total =
+          data.stage4_self_critique.optimized_scores.clarity +
+          data.stage4_self_critique.optimized_scores.context +
+          data.stage4_self_critique.optimized_scores.constraints +
+          data.stage4_self_critique.optimized_scores.outputFormat +
+          data.stage4_self_critique.optimized_scores.reasoning;
+
+        currentResult = data;
+        setStepperState(4);
+        renderResults(data);
+
+        // Save to session history
+        sessionHistory.unshift({
+          id: Date.now(),
+          rawPrompt,
+          audience,
+          data,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        renderHistory();
+
+      } catch (err) {
+        console.error(err);
+        showError(err.message || "Failed to optimize prompt. Please try again.");
+        setStepperState(0);
+      } finally {
+        clearTimeout(t2);
+        clearTimeout(t3);
+        btn.disabled = false;
+        btnText.textContent = "Optimize Prompt";
+        icon.classList.remove("animate-spin");
+        document.getElementById("loadingSkeleton").classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // Render Dashboard Results
+    // =========================================================================
+    function renderResults(data) {
+      const rawTotal = data.stage2_raw_scores.total;
+      const optTotal = data.stage4_self_critique.optimized_scores.total;
+      const gain = rawTotal > 0 ? (((optTotal - rawTotal) / rawTotal) * 100).toFixed(1) : "0.0";
+
+      // KPIs
+      document.getElementById("kpiRawScore").textContent = rawTotal;
+      document.getElementById("kpiOptScore").textContent = optTotal;
+      document.getElementById("kpiGain").textContent = gain;
+
+      // Rubric Progress Bars
+      const rubricContainer = document.getElementById("rubricBars");
+      rubricContainer.innerHTML = RUBRIC_DIMENSIONS.map(dim => {
+        const rScore = data.stage2_raw_scores[dim.key] || 0;
+        const oScore = data.stage4_self_critique.optimized_scores[dim.key] || 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-slate-700">${dim.label}</span>
+              <span class="text-slate-500">
+                <span class="text-slate-500">${rScore}/5</span>
+                <span class="mx-1 text-slate-300">→</span>
+                <span class="text-navy font-bold">${oScore}/5</span>
+              </span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-slate-300 rounded-full transition-all duration-700" style="width: ${(rScore / 5) * 100}%"></div>
+              </div>
+              <div class="w-full h-2.5 bg-steel-pale rounded-full overflow-hidden">
+                <div class="h-full bg-steel rounded-full transition-all duration-700" style="width: ${(oScore / 5) * 100}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Stage 1 Diagnosis List
+      const diagList = document.getElementById("diagnosisList");
+      diagList.innerHTML = data.stage1_diagnosis.map(item => `
+        <li class="flex items-start gap-2">
+          <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126z" />
+          </svg>
+          <span>${escapeHTML(item)}</span>
+        </li>
+      `).join("");
+
+      // Applied Techniques Badges
+      const badges = document.getElementById("techniqueBadges");
+      badges.innerHTML = data.stage4_self_critique.techniquesApplied.map((tech, idx) => {
+        const color = BADGE_COLORS[idx % BADGE_COLORS.length];
+        return `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${color}">${escapeHTML(tech)}</span>`;
+      }).join("");
+
+      // Self-Critique Note
+      document.getElementById("critiqueNote").textContent = data.stage4_self_critique.critiqueNote;
+
+      // Optimized Prompt Sections
+      const opt = data.stage3_optimized_prompt;
+      const sections = [
+        { label: "Role", value: opt.role },
+        { label: "Context", value: opt.context },
+        { label: "Task", value: opt.task },
+        { label: "Constraints", value: opt.constraints },
+        { label: "Reasoning Steps", value: opt.reasoningSteps },
+        { label: "Output Format", value: opt.outputFormat },
+      ];
+      document.getElementById("optimizedSections").innerHTML = sections.map(sec => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <p class="text-[11px] font-bold text-steel uppercase tracking-wider mb-1.5">${sec.label}</p>
+          <p class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHTML(sec.value)}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("resultsDashboard").classList.remove("hidden");
+      document.getElementById("resultsDashboard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // =========================================================================
+    // Session History
+    // =========================================================================
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      document.getElementById("historyCount").textContent = sessionHistory.length;
+
+      if (sessionHistory.length === 0) return;
+
+      list.innerHTML = sessionHistory.map(entry => {
+        const raw = entry.data.stage2_raw_scores.total;
+        const opt = entry.data.stage4_self_critique.optimized_scores.total;
+        return `
+          <button
+            onclick="restoreHistory(${entry.id})"
+            class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-steel hover:bg-steel-pale/40 transition space-y-1"
+          >
+            <p class="text-xs font-semibold text-slate-800 truncate">${escapeHTML(entry.rawPrompt)}</p>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>${entry.timestamp} · ${escapeHTML(entry.audience)}</span>
+              <span class="font-bold text-navy">${raw} → ${opt}/25</span>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function restoreHistory(id) {
+      const entry = sessionHistory.find(e => e.id === id);
+      if (!entry) return;
+      currentResult = entry.data;
+      currentRawPrompt = entry.rawPrompt;
+      document.getElementById("rawPromptInput").value = entry.rawPrompt;
+      document.getElementById("audienceSelect").value = entry.audience;
+      setStepperState(4);
+      renderResults(entry.data);
+      document.getElementById("comparisonSection").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // Copy Full Prompt (iFrame-safe using execCommand)
+    // =========================================================================
+    function copyFullPrompt() {
+      if (!currentResult) return;
+      const text = currentResult.stage3_optimized_prompt.full_text;
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        const copyText = document.getElementById("copyBtnText");
+        copyText.textContent = "Copied!";
+        setTimeout(() => {
+          copyText.textContent = "Copy Full Prompt";
+        }, 1800);
+      } catch (err) {
+        showError("Could not copy automatically. Please select and copy the text manually.");
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // =========================================================================
+    // Live Side-by-Side Output Comparison
+    // =========================================================================
+    async function runLiveComparison() {
+      if (!currentResult || !currentRawPrompt) return;
+
+      const optPromptText = currentResult.stage3_optimized_prompt.full_text;
+      const compSection = document.getElementById("comparisonSection");
+      const rawOut = document.getElementById("rawOutputContent");
+      const optOut = document.getElementById("optOutputContent");
+      const rawBadge = document.getElementById("rawStatusBadge");
+      const optBadge = document.getElementById("optStatusBadge");
+      const btn = document.getElementById("compareBtn");
+      const btnText = document.getElementById("compareBtnText");
+
+      compSection.classList.remove("hidden");
+      compSection.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      rawOut.textContent = "Generating baseline response...";
+      optOut.textContent = "Generating optimized response...";
+      rawBadge.textContent = "Running...";
+      optBadge.textContent = "Running...";
+      btn.disabled = true;
+      btnText.textContent = "Running Comparison...";
+
+      try {
+        let rawText, optText;
+        const activeKey = getActiveApiKey();
+        if (!activeKey) {
+          await new Promise(r => setTimeout(r, 500));
+          rawText = `[Local Demo Mode — Baseline]\n\nA vague prompt like "${currentRawPrompt}" causes the model to guess your level, tone, and format. Typically, it returns a single broad paragraph lacking concrete examples, explicit constraints, or structured takeaways.`;
+          optText = `[Local Demo Mode — Optimized Output]\n\n### Structured Answer\nApplying the optimized prompt guides the model with:\n• Role: ${currentResult.stage3_optimized_prompt.role}\n• Constraints: ${currentResult.stage3_optimized_prompt.constraints}\n• Reasoning: ${currentResult.stage3_optimized_prompt.reasoningSteps}\n• Format: ${currentResult.stage3_optimized_prompt.outputFormat}\n\nEnter a Gemini API key in the input bar above to run live LLM comparisons.`;
+        } else {
+          try {
+            const [rawRes, optRes] = await Promise.all([
+              callGeminiAPI({ contents: [{ parts: [{ text: currentRawPrompt }] }] }),
+              callGeminiAPI({ contents: [{ parts: [{ text: optPromptText }] }] })
+            ]);
+            rawText = rawRes?.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+            optText = optRes?.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+          } catch (apiErr) {
+            rawText = `[Local Demo Mode — Baseline]\n\nA vague prompt like "${currentRawPrompt}" causes the model to guess your level, tone, and format. Typically, it returns a single broad paragraph lacking concrete examples, explicit constraints, or structured takeaways.`;
+            optText = `[Local Demo Mode — Optimized Output]\n\n### Structured Answer\nApplying the optimized prompt guides the model with:\n• Role: ${currentResult.stage3_optimized_prompt.role}\n• Constraints: ${currentResult.stage3_optimized_prompt.constraints}\n• Reasoning: ${currentResult.stage3_optimized_prompt.reasoningSteps}\n• Format: ${currentResult.stage3_optimized_prompt.outputFormat}\n\nEnter a Gemini API key in the input bar above to run live LLM comparisons.`;
+          }
+        }
+
+        rawOut.textContent = rawText;
+        optOut.textContent = optText;
+        rawBadge.textContent = "Done";
+        optBadge.textContent = "Done";
+      } catch (err) {
+        showError("Live comparison failed: " + err.message);
+        rawBadge.textContent = "Error";
+        optBadge.textContent = "Error";
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Run Raw vs. Optimized Live";
+      }
+    }
+
+    // Simple HTML escaper for safe rendering
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
